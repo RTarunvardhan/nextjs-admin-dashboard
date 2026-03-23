@@ -101,19 +101,19 @@ export default function CustomTable({
 
   // Stores the complete dataset displayed in the table
   tableData = [], // *Required* //
-  setTableData = () => {}, // *Required* //
+  setTableData = () => { }, // *Required* //
 
   // Stores the dataset for the current page (based on rowsPerPage)
   currentPageVisibleRows = [], // *Required* //
-  setCurrentPageVisibleRows = () => {}, // *Required* //
+  setCurrentPageVisibleRows = () => { }, // *Required* //
 
   // Stores inline filter values as key-value pairs from user input
   inputInlineFilterValue = {}, // *Required* //
-  setInputInlineFilterValue = () => {}, // *Required* //
+  setInputInlineFilterValue = () => { }, // *Required* //
 
   // Tracks the currently active page number
   page = 0, // *Required* //
-  setPage = () => {}, // *Required* //
+  setPage = () => { }, // *Required* //
 
   // Table configuration
   rowsPerPage = 30,
@@ -128,13 +128,13 @@ export default function CustomTable({
 
   // Selection and row-level controls
   selected = [{}],
-  setSelected = () => {},
+  setSelected = () => { },
   allPageSelected = [],
-  setAllPageSelected = () => {},
+  setAllPageSelected = () => { },
   selectedRow = null, // Used to highlight the row
-  setSelectedRow = () => {},
+  setSelectedRow = () => { },
   isChanged = [],
-  setIsChanged = () => {},
+  setIsChanged = () => { },
 
   // Editable & filterable column handling
   defaultEdit = [], // Ensure all specified columns are editable by default, even if they are not selected
@@ -162,13 +162,13 @@ export default function CustomTable({
 
   // Highlighting & interaction
   highlightRows = [],
-  setHighlightRows = () => {},
-  handleToggle = () => {},
-  handleCopy = () => {},
-  handleView = () => {},
-  handleEditRow = () => {},
-  handleRowClick = () => {},
-  handlePartialView = () => {},
+  setHighlightRows = () => { },
+  handleToggle = () => { },
+  handleCopy = () => { },
+  handleView = () => { },
+  handleEditRow = () => { },
+  handleRowClick = () => { },
+  handlePartialView = () => { },
   swtichDPD = [],
   tabTotal = [],
   buttonProps, // Buttons in table managecolumns header side
@@ -270,8 +270,8 @@ export default function CustomTable({
     // Identifying the selected row is present in selected tableData or not, if it is present, then selecedIndex has value else -1
     const selectedIndexValue =
       selected.length && // Check the any checkbox selected tableData in array // example: selected = [{ 0:[3, 5, 10, 15], 1:[35, 50]}]
-      Object.keys(selected[0]).length > 0 && // Check the any checkbox selected tableData in object// example: selected = { 0:[3, 5, 10, 15], 1:[35, 50]}
-      Object.keys(selected[0]).includes(String(pageNumber)) // Check the any checkbox selected tableData present in page (1)// example: selected = {1:[35, 50]}
+        Object.keys(selected[0]).length > 0 && // Check the any checkbox selected tableData in object// example: selected = { 0:[3, 5, 10, 15], 1:[35, 50]}
+        Object.keys(selected[0]).includes(String(pageNumber)) // Check the any checkbox selected tableData present in page (1)// example: selected = {1:[35, 50]}
         ? selected[0][pageNumber].indexOf(sr_no)
         : -1;
 
@@ -416,8 +416,8 @@ export default function CustomTable({
     const longerString = colName.toUpperCase().includes("_DATE")
       ? Math.max(text.length, colName.length, 16)
       : colName.toUpperCase().includes("DESC")
-      ? colName.length
-      : Math.max(text.length, colName.length);
+        ? colName.length
+        : Math.max(text.length, colName.length);
     return baseWidth + longerString * perCharacterWidth;
   };
 
@@ -600,7 +600,7 @@ export default function CustomTable({
   };
   const handleShowAllManageHeader = () => {
     var temp = [];
-    headColumns.map((row) => temp.push(row.id));
+    headColumns.filter((key) => key.id !== "SR_NO").map((row) => temp.push(row.id));
     setManageHeaderData(temp);
   };
 
@@ -615,7 +615,7 @@ export default function CustomTable({
       }}
     >
       <div>
-        {headColumns.map((col) => {
+        {headColumns.filter((key) => key.id !== "SR_NO").map((col) => {
           const selectedCount = ManageHeaderData.length;
           const isChecked = ManageHeaderData.includes(col.id);
           return (
@@ -768,12 +768,11 @@ export default function CustomTable({
               inputWidth =
                 inputWidth.length === 1
                   ? inputWidth[0]
-                  : `${
-                      calculateWidth(
-                        maxColumnsValues[column.id].toString(),
-                        column.id
-                      ) + 5
-                    }px`;
+                  : `${calculateWidth(
+                    maxColumnsValues[column.id].toString(),
+                    column.id
+                  ) + 5
+                  }px`;
               return (
                 ManageHeaderData.includes(column.id) && (
                   <StyledTableCell
@@ -805,8 +804,8 @@ export default function CustomTable({
                         },
                         ...(maxColumnsValues[column.id] !== undefined &&
                           maxColumnsValues[column.id].toString().length > 0 && {
-                            maxWidth: inputWidth,
-                          }),
+                          maxWidth: inputWidth,
+                        }),
                       }}
                     >
                       {column.label}
@@ -1089,11 +1088,10 @@ export default function CustomTable({
                 classNamePrefix="mySelect"
                 getOptionLabel={(option) =>
                   option.DESC
-                    ? `${option.LABEL} - ${
-                        option.DESC.length > 10
-                          ? option.DESC.substring(0, 10) + "..."
-                          : option.DESC
-                      }`
+                    ? `${option.LABEL} - ${option.DESC.length > 10
+                      ? option.DESC.substring(0, 10) + "..."
+                      : option.DESC
+                    }`
                     : `${option.LABEL}`
                 }
                 getOptionValue={(option) => option.LABEL}
@@ -1136,8 +1134,8 @@ export default function CustomTable({
                     : ""
                   : Object.keys(inputInlineFilterValue).length > 0 &&
                     Object.keys(inputInlineFilterValue).includes(col) > 0
-                  ? inputInlineFilterValue?.[col]
-                  : ""
+                    ? inputInlineFilterValue?.[col]
+                    : ""
               }
               placeholder={placeholderName} //disabled={LockCheck}
               InputProps={{
@@ -1187,12 +1185,12 @@ export default function CustomTable({
               {isDateField
                 ? renderDatePicker()
                 : isCheckbox
-                ? renderCheckbox()
-                : isDropdown
-                ? renderDropdown()
-                : isCopyEditTF
-                ? renderCopyEditTF()
-                : renderTextField()}
+                  ? renderCheckbox()
+                  : isDropdown
+                    ? renderDropdown()
+                    : isCopyEditTF
+                      ? renderCopyEditTF()
+                      : renderTextField()}
             </TableInlineFltr>
           );
         })}
@@ -1356,12 +1354,12 @@ export default function CustomTable({
 
       const updatedValue = value
         ? (() => {
-            const dateObj = new Date(value);
-            const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-            const day = String(dateObj.getDate()).padStart(2, "0");
-            const year = dateObj.getFullYear();
-            return `${month}-${day}-${year}`;
-          })()
+          const dateObj = new Date(value);
+          const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+          const day = String(dateObj.getDate()).padStart(2, "0");
+          const year = dateObj.getFullYear();
+          return `${month}-${day}-${year}`;
+        })()
         : "";
 
       const modifiedData = tableData.map((row, rowIndex) =>
@@ -1520,7 +1518,7 @@ export default function CustomTable({
                         obj.CODE === row[col] ||
                         (col === "TRN_TYPE" &&
                           obj.LABEL?.toUpperCase() ===
-                            row?.TRN_NAME?.toUpperCase()) ||
+                          row?.TRN_NAME?.toUpperCase()) ||
                         obj.LABEL === row[col]
                     );
                     const istoggCols =
@@ -1596,10 +1594,10 @@ export default function CustomTable({
                             verticalAlign: "left",
                             height: "20px",
                           }}
-                          // contentEditable
-                          // onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-                          // onInput={(e) => handleRowChange(e, col, row.SR_NO)}
-                          // suppressContentEditableWarning
+                        // contentEditable
+                        // onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                        // onInput={(e) => handleRowChange(e, col, row.SR_NO)}
+                        // suppressContentEditableWarning
                         >
                           <div
                             onMouseDown={(e) => e.stopPropagation()}
@@ -1812,7 +1810,7 @@ export default function CustomTable({
                               isSearchable={true}
                               menuPlacement={
                                 row.SR_NO <
-                                Math.ceil(row.SR_NO / rowsPerPage) *
+                                  Math.ceil(row.SR_NO / rowsPerPage) *
                                   rowsPerPage -
                                   Math.floor(rowsPerPage / 2 - 1)
                                   ? "bottom"
@@ -1820,11 +1818,10 @@ export default function CustomTable({
                               }
                               getOptionLabel={(option) =>
                                 option.DESC
-                                  ? `${option.LABEL} - ${
-                                      option.DESC.length > 10
-                                        ? option.DESC.substring(0, 10) + "..."
-                                        : option.DESC
-                                    }`
+                                  ? `${option.LABEL} - ${option.DESC.length > 10
+                                    ? option.DESC.substring(0, 10) + "..."
+                                    : option.DESC
+                                  }`
                                   : `${option.LABEL}`
                               }
                               getOptionValue={(option) => option.LABEL}
@@ -1948,109 +1945,109 @@ export default function CustomTable({
         {[
           // First: empty filler rows
           ...(currentPageVisibleRows.length <
-          (isScreenBigger ? rowsPerPage : defaultEmptyRows)
+            (isScreenBigger ? rowsPerPage : defaultEmptyRows)
             ? Array.from({
-                length:
-                  (isScreenBigger ? rowsPerPage : defaultEmptyRows) -
-                  currentPageVisibleRows.length,
-              }).map((_, i) => (
-                <TableRow
-                  key={`empty-${i}`}
-                  sx={{ backgroundColor: i % 2 === 0 ? "#F2F2F2" : "#DCDCDC" }}
-                >
-                  {Enable_Checkbox_Tag_Indicator && (
-                    <TableCell
-                      padding="checkbox"
+              length:
+                (isScreenBigger ? rowsPerPage : defaultEmptyRows) -
+                currentPageVisibleRows.length,
+            }).map((_, i) => (
+              <TableRow
+                key={`empty-${i}`}
+                sx={{ backgroundColor: i % 2 === 0 ? "#F2F2F2" : "#DCDCDC" }}
+              >
+                {Enable_Checkbox_Tag_Indicator && (
+                  <TableCell
+                    padding="checkbox"
+                    sx={{
+                      padding: 0,
+                      width: "10px",
+                      borderRight: "1px solid #ccc",
+                    }}
+                  >
+                    <Checkbox
+                      size="small"
+                      color="primary"
+                      disabled
                       sx={{
                         padding: 0,
-                        width: "10px",
-                        borderRight: "1px solid #ccc",
+                        display: "flex",
+                        justifyContent: "center",
                       }}
-                    >
-                      <Checkbox
-                        size="small"
-                        color="primary"
-                        disabled
+                    />
+                  </TableCell>
+                )}
+                {ManageHeaderData.map(
+                  (key) =>
+                    key !== "SR_NO" && (
+                      <StyledTableCellBody
+                        key={key}
+                        align="right"
                         sx={{
-                          padding: 0,
-                          display: "flex",
-                          justifyContent: "center",
+                          fontFamily: "system-ui",
+                          textAlign: "left",
+                          fontSize: "75%",
+                          padding: "0px 0px 0px 3px",
+                          height: "20px",
                         }}
                       />
-                    </TableCell>
-                  )}
-                  {ManageHeaderData.map(
-                    (key) =>
-                      key !== "SR_NO" && (
-                        <StyledTableCellBody
+                    )
+                )}
+              </TableRow>
+            ))
+            : []),
+
+          // Second: aggregate row (only if aggregateColumns exist)
+          ...(aggregateColumns.length > 0
+            ? [
+              <TableRow
+                key="aggregate-row"
+                style={{
+                  background: "#bc8f8f",
+                  position: "sticky",
+                  top: -1,
+                  zIndex: 2,
+                }}
+              >
+                {Enable_Checkbox_Tag_Indicator && (
+                  <WhiteCell
+                    align="right"
+                    sx={{
+                      fontFamily: "system-ui",
+                      textAlign: "left",
+                      fontSize: "75%",
+                      padding: 0,
+                      height: "22px",
+                    }}
+                  ></WhiteCell>
+                )}
+                {ManageHeaderData.map(
+                  (key) =>
+                    key !== "SR_NO" && (
+                      <>
+                        <WhiteCell
                           key={key}
                           align="right"
                           sx={{
                             fontFamily: "system-ui",
                             textAlign: "left",
                             fontSize: "75%",
-                            padding: "0px 0px 0px 3px",
-                            height: "20px",
+                            padding: 0,
+                            height: "22px",
+                            paddingLeft: "3px",
+                            background: aggregateColumns.includes(key)
+                              ? "#bc8f8f"
+                              : "",
                           }}
-                        />
-                      )
-                  )}
-                </TableRow>
-              ))
-            : []),
-
-          // Second: aggregate row (only if aggregateColumns exist)
-          ...(aggregateColumns.length > 0
-            ? [
-                <TableRow
-                  key="aggregate-row"
-                  style={{
-                    background: "#bc8f8f",
-                    position: "sticky",
-                    top: -1,
-                    zIndex: 2,
-                  }}
-                >
-                  {Enable_Checkbox_Tag_Indicator && (
-                    <WhiteCell
-                      align="right"
-                      sx={{
-                        fontFamily: "system-ui",
-                        textAlign: "left",
-                        fontSize: "75%",
-                        padding: 0,
-                        height: "22px",
-                      }}
-                    ></WhiteCell>
-                  )}
-                  {ManageHeaderData.map(
-                    (key) =>
-                      key !== "SR_NO" && (
-                        <>
-                          <WhiteCell
-                            key={key}
-                            align="right"
-                            sx={{
-                              fontFamily: "system-ui",
-                              textAlign: "left",
-                              fontSize: "75%",
-                              padding: 0,
-                              height: "22px",
-                              paddingLeft: "3px",
-                              background: aggregateColumns.includes(key)
-                                ? "#bc8f8f"
-                                : "",
-                            }}
-                          >
-                            {aggregateColumns.includes(key)
-                              ? sumByKey(currentPageVisibleRows, key)
-                              : ""}
-                          </WhiteCell>
-                        </>
-                      )
-                  )}
-                </TableRow>,
-              ]
+                        >
+                          {aggregateColumns.includes(key)
+                            ? sumByKey(currentPageVisibleRows, key)
+                            : ""}
+                        </WhiteCell>
+                      </>
+                    )
+                )}
+              </TableRow>,
+            ]
             : []),
         ]}
       </>
@@ -2358,12 +2355,12 @@ export default function CustomTable({
                           >
                             {col
                               ? `Total ${colMeta.label}: ${tableData
-                                  .reduce(
-                                    (acc, row) =>
-                                      acc + (parseFloat(row[col]) || 0),
-                                    0
-                                  )
-                                  .toFixed(2)}`
+                                .reduce(
+                                  (acc, row) =>
+                                    acc + (parseFloat(row[col]) || 0),
+                                  0
+                                )
+                                .toFixed(2)}`
                               : 123}
                           </TableCell>
                         );
@@ -2393,8 +2390,8 @@ export default function CustomTable({
           )}
 
           {tableData.length > 0 &&
-          !Enable_Rows_count_Indicator &&
-          Enable_Table_Pagination_Indicator ? (
+            !Enable_Rows_count_Indicator &&
+            Enable_Table_Pagination_Indicator ? (
             <div
               style={{
                 display: "flex",
@@ -2469,11 +2466,11 @@ export default function CustomTable({
                       alignItems: "center",
                     },
                     "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows":
-                      {
-                        fontSize: "14px",
-                        lineHeight: "1",
-                        margin: 0,
-                      },
+                    {
+                      fontSize: "14px",
+                      lineHeight: "1",
+                      margin: 0,
+                    },
                   }}
                 />
               </div>
@@ -2526,15 +2523,15 @@ export default function CustomTable({
               onClick={
                 dwnldStatus
                   ? () => {
-                      setOpenDialog(false);
-                      setDialogData("");
-                    }
+                    setOpenDialog(false);
+                    setDialogData("");
+                  }
                   : () => {
-                      setDwnldStatus(true);
-                      setOpenDialog(false);
-                      setDialogData("");
-                      generateExcel(tableData, tableName);
-                    }
+                    setDwnldStatus(true);
+                    setOpenDialog(false);
+                    setDialogData("");
+                    generateExcel(tableData, tableName);
+                  }
               }
               autoFocus
               variant="contained"
