@@ -5,8 +5,6 @@ import { Backdrop, CircularProgress, Typography, Box } from "@mui/material";
 export default function PageLoader({ open }) {
     if (!open) return null;
 
-    console.log("screenLoading open: ", open);
-
     return (
         <Backdrop
             open={open}

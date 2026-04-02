@@ -70,10 +70,12 @@ import DatePicker from "react-datepicker"; // Date Picker
 import "react-datepicker/dist/react-datepicker.css";
 import { BsFillEraserFill } from "react-icons/bs"; // React Icons
 import Select from "react-select"; // Select Component
+// import { motion } from "framer-motion";
 
 // Custom Utilities, Styled Components, and Styles
-// import { generateExcel } from "./excelExport";
+import { generateExcel } from "./excelReport";
 import { getComparator, stableSort, handleRequestSort } from "./sorting";
+import { useColumnResize } from "./UseColumnResize";
 import {
   StyledTableCell,
   StyledTableCellBody,
@@ -88,6 +90,7 @@ import {
 } from "./customStyle";
 
 import PageLoader from "../LoadingScreens/FullScreenLoader";
+
 
 /* Modified default values for predefined parameters */
 export default function CustomTable({
@@ -211,6 +214,62 @@ export default function CustomTable({
   const [filterValueInline, setFilterValueInline] = useState({});
 
   const [screenLoading, setScreenLoading] = useState(true);
+
+  // ── Column resize hook ──────────────────────────────────────────────────
+  // columnWidths   – live widths map   { [colId]: number }
+  // startResize    – mousedown handler for drag handles
+  // resetColumnWidth – double-click handler for per-column reset
+  // expandAll      – set all columns to MAX width
+  // collapseAll    – reset all columns to auto-calculated defaults
+  const {
+    columnWidths,       // { [colId]: px }  – initial widths for th/col style
+    colGroupRef,        // attach to <colgroup ref={colGroupRef}>
+    thRefs,             // attach to each <th ref={thRefs[col.id]}>
+    startResize,        // onMouseDown of drag handle
+    resetColumnWidth,   // onDoubleClick of drag handle
+    resetAllWidths,     // reset all to defaults
+    expandAll,          // expand all to 5× default
+    collapseAll,        // same as resetAllWidths
+  } = useColumnResize(headColumns, ManageHeaderData, Enable_Checkbox_Tag_Indicator);
+
+  // Inject column-resize CSS once (glass-themed drag handle)
+
+  // Insert once using useEffect at the top of your component:
+  useEffect(() => {
+    const css = `
+      .col-rz-handle {
+        position: absolute;
+        top: 0; right: 0;
+        width: 6px; height: 100%;
+        cursor: col-resize;
+        z-index: 10;
+        opacity: 0;
+        background: linear-gradient(
+          to bottom,
+          transparent 0%,
+          rgba(99,102,241,0.75) 30%,
+          rgba(139,92,246,0.75) 70%,
+          transparent 100%
+        );
+        border-radius: 3px;
+        transition: opacity 0.12s ease, background 0.12s ease;
+      }
+      th:hover .col-rz-handle {
+        opacity: 1;
+      }
+      .col-rz-handle:hover {
+        opacity: 1;
+        width: 4px;
+        background: #6366f1;
+        box-shadow: 0 0 6px rgba(99,102,241,0.7);
+      }
+    `;
+    const el = document.createElement("style");
+    el.setAttribute("data-col-resize", "1");
+    el.textContent = css;
+    document.head.appendChild(el);
+    return () => { try { document.head.removeChild(el); } catch (_) { } };
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
@@ -629,6 +688,16 @@ export default function CustomTable({
                       margin: "0px 0px 0px 0px",
                       padding: "2px",
                       paddingTop: "0px",
+                      color: "#fff", "&.Mui-checked": { color: "#fff" },
+                      // 🔥 DISABLED (unchecked)
+                      "&.Mui-disabled": {
+                        color: "rgba(255,255,255,0.3)",
+                      },
+
+                      // 🔥 DISABLED + CHECKED (IMPORTANT)
+                      "&.Mui-checked.Mui-disabled": {
+                        color: "rgba(99,202,241,0.4)",
+                      },
                     }}
                     size="small"
                     color="primary"
@@ -646,7 +715,7 @@ export default function CustomTable({
                       margin: "0px 0px 0px 0px",
                       padding: "0px 0px 0px 0px",
                       display: "inline",
-                      float: "left",
+                      float: "left", color: "#cbd5e1"
                     }}
                   >
                     {col.label}
@@ -705,20 +774,169 @@ export default function CustomTable({
     handleRequestSort(event, property, setOrder, setOrderBy, order, orderBy);
   };
 
+  // function TableHeaderFunc(props) {
+  //   const { onSelectAllClick, order, orderBy, onRequestSort } = props;
+  //   const createSortHandler = (property) => (event) => {
+  //     onRequestSort(event, property);
+  //   };
+  //   const maxColumnsValues = createKeyLengthObject(currentPageVisibleRows);
+  //   // currPageChecked: At least one row on the current page is selected
+  //   // (used to determine indeterminate state of the checkbox)
+  //   const currPageChecked = currentPageVisibleRows.filter((row) =>
+  //     allPageSelected.includes(Number(row.SR_NO))
+  //   ).length;
+
+  //   // isAllSelected: All rows on the current page are selected
+  //   // (used to determine if the checkbox should be fully checked)
+  //   const isAllSelected =
+  //     currentPageVisibleRows.length > 0 &&
+  //     currentPageVisibleRows.every((row) =>
+  //       allPageSelected.includes(Number(row.SR_NO))
+  //     );
+
+  //   return (
+  //     <>
+  //       <TableHead
+  //         sx={{ margin: "0", padding: "0" }}
+  //       >
+  //         <TableRow
+  //           sx={{
+  //             position: "sticky",
+  //             top: 0,
+  //             zIndex: 5,
+
+  //             // 🔥 GLASS BACKGROUND
+  //             background: "linear-gradient(135deg, rgba(30,41,59,0.6), rgba(15,23,42,0.4))",
+  //             backdropFilter: "blur(18px)",
+  //             WebkitBackdropFilter: "blur(18px)",
+
+  //             // 🔥 GLASS BORDER
+  //             borderBottom: "1px solid rgba(255,255,255,0.08)",
+
+  //             // 🔥 3D DEPTH SHADOW
+  //             boxShadow: `
+  //               0 3px 12px rgba(0,0,0,0.4),
+  //               inset 0 1px 0 rgba(255,255,255,0.08)
+  //             `,
+
+  //           }}
+  //         >
+  //           {Enable_Checkbox_Tag_Indicator && ( // Remove Checkbox
+  //             <StyledTableCell
+  //               size="small"
+  //               style={{
+  //                 whiteSpace: "nowrap",
+  //                 padding: "0px",
+  //                 margin: "0px",
+  //               }}
+  //             >
+  //               <Checkbox
+  //                 color="primary"
+  //                 size="small"
+  //                 disabled={RmvChkBox || currentPageVisibleRows.length === 0}
+  //                 indeterminate={
+  //                   currPageChecked > 0 &&
+  //                   currPageChecked < currentPageVisibleRows.length
+  //                 }
+  //                 checked={isAllSelected}
+  //                 onChange={onSelectAllClick}
+  //                 // style={{ color: "#fff", padding: "3px" }}
+  //                 sx={{
+  //                   color: "#94a3b8", padding: "3px",
+  //                   "&.Mui-checked": {
+  //                     color: "#6366f1",
+  //                   },
+  //                   // 🔥 DISABLED (unchecked)
+  //                   "&.Mui-disabled": {
+  //                     color: "rgba(255,255,255,0.3)",
+  //                   },
+
+  //                   // 🔥 DISABLED + CHECKED (IMPORTANT)
+  //                   "&.Mui-checked.Mui-disabled": {
+  //                     color: "rgba(99,202,241,0.4)",
+  //                   },
+  //                 }}
+  //               />
+  //             </StyledTableCell>
+  //           )}
+  //           {headColumns.map((column) => {
+  //             let inputWidth = headColumns
+  //               .filter((obj) => obj?.id === column.id)
+  //               .map((obj) => obj?.width);
+  //             inputWidth =
+  //               inputWidth.length === 1
+  //                 ? inputWidth[0]
+  //                 : `${calculateWidth(
+  //                   maxColumnsValues[column.id].toString(),
+  //                   column.id
+  //                 ) + 5
+  //                 }px`;
+  //             return (
+  //               ManageHeaderData.includes(column.id) && (
+  //                 <StyledTableCell
+  //                   key={column.id}
+  //                   size="small"
+  //                   sortDirection={orderBy === column.id ? order : false}
+  //                   style={{
+  //                     whiteSpace: "nowrap",
+  //                     padding: "0px",
+  //                     margin: "0px",
+  //                     paddingLeft: "3px",
+  //                   }}
+  //                 >
+  //                   <TableSortLabel
+  //                     active={orderBy === column.id}
+  //                     direction={orderBy === column.id ? order : "asc"}
+  //                     onClick={createSortHandler(column)}
+  //                     sx={{
+  //                       fontSize: "12px",
+  //                       fontWeight: 600,
+
+  //                       "&.MuiTableSortLabel-root": {
+  //                         color: "#cbd5f5",
+  //                       },
+
+  //                       "&:hover": {
+  //                         color: "#fff",
+  //                       },
+
+  //                       "&.Mui-active": {
+  //                         color: "#818cf8",
+  //                       },
+
+  //                       "& .MuiTableSortLabel-icon": {
+  //                         color: "#818cf8 !important",
+  //                       },
+  //                     }}
+  //                   >
+  //                     {column.label}
+  //                     {orderBy === column ? (
+  //                       <Box component="span" sx={visuallyHidden}>
+  //                         {order === "desc"
+  //                           ? "sorted descending"
+  //                           : "sorted ascending"}
+  //                       </Box>
+  //                     ) : null}
+  //                   </TableSortLabel>
+  //                 </StyledTableCell>
+  //               )
+  //             );
+  //           })}
+  //         </TableRow>
+  //       </TableHead>
+  //     </>
+  //   );
+  // }
+
   function TableHeaderFunc(props) {
     const { onSelectAllClick, order, orderBy, onRequestSort } = props;
     const createSortHandler = (property) => (event) => {
       onRequestSort(event, property);
     };
     const maxColumnsValues = createKeyLengthObject(currentPageVisibleRows);
-    // currPageChecked: At least one row on the current page is selected
-    // (used to determine indeterminate state of the checkbox)
     const currPageChecked = currentPageVisibleRows.filter((row) =>
       allPageSelected.includes(Number(row.SR_NO))
     ).length;
-
-    // isAllSelected: All rows on the current page are selected
-    // (used to determine if the checkbox should be fully checked)
     const isAllSelected =
       currentPageVisibleRows.length > 0 &&
       currentPageVisibleRows.every((row) =>
@@ -727,98 +945,88 @@ export default function CustomTable({
 
     return (
       <>
-        <TableHead
-          className={customStyle.TitleHead}
-          sx={{ margin: "0", padding: "0" }}
-        >
+        <TableHead sx={{ margin: "0", padding: "0" }}>
           <TableRow
-            className={customStyle.TitleRow}
-            sx={{ margin: "0", padding: "0" }}
+            sx={{
+              position: "sticky",
+              top: 0,
+              zIndex: 5,
+              background: "linear-gradient(135deg, rgba(30,41,59,0.6), rgba(15,23,42,0.4))",
+              backdropFilter: "blur(18px)",
+              WebkitBackdropFilter: "blur(18px)",
+              borderBottom: "1px solid rgba(255,255,255,0.08)",
+              boxShadow: "0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)",
+            }}
           >
-            {Enable_Checkbox_Tag_Indicator && ( // Remove Checkbox
+            {Enable_Checkbox_Tag_Indicator && (
               <StyledTableCell
                 size="small"
-                style={{
-                  whiteSpace: "nowrap",
-                  padding: "0px",
-                  margin: "0px",
-                }}
+                style={{ whiteSpace: "nowrap", padding: "0px", margin: "0px", width: "32px", minWidth: "32px" }}
               >
                 <Checkbox
                   color="primary"
                   size="small"
                   disabled={RmvChkBox || currentPageVisibleRows.length === 0}
-                  indeterminate={
-                    currPageChecked > 0 &&
-                    currPageChecked < currentPageVisibleRows.length
-                  }
+                  indeterminate={currPageChecked > 0 && currPageChecked < currentPageVisibleRows.length}
                   checked={isAllSelected}
                   onChange={onSelectAllClick}
-                  inputProps={{
-                    "aria-label": "select all tableData",
-                  }}
-                  style={{ color: "#fff", padding: "3px" }}
+                  sx={{ color: "#94a3b8", padding: "5px", "&.Mui-checked": { color: "#6366f1" } }}
                 />
               </StyledTableCell>
             )}
+
             {headColumns.map((column) => {
-              let inputWidth = headColumns
-                .filter((obj) => obj?.id === column.id)
-                .map((obj) => obj?.width);
-              inputWidth =
-                inputWidth.length === 1
-                  ? inputWidth[0]
-                  : `${calculateWidth(
-                    maxColumnsValues[column.id].toString(),
-                    column.id
-                  ) + 5
-                  }px`;
+              if (!ManageHeaderData.includes(column.id)) return null;
+              const colW = columnWidths[column.id] ?? 80;
               return (
-                ManageHeaderData.includes(column.id) && (
-                  <StyledTableCell
-                    key={column.id}
-                    size="small"
-                    sortDirection={orderBy === column.id ? order : false}
-                    style={{
-                      whiteSpace: "nowrap",
-                      padding: "0px",
-                      margin: "0px",
-                      paddingLeft: "3px",
+                <StyledTableCell
+                  key={column.id}
+                  size="small"
+                  sortDirection={orderBy === column.id ? order : false}
+                  // ── v2: attach DOM ref for direct-write during drag ──────────
+                  ref={(el) => { if (thRefs[column.id]) thRefs[column.id].current = el; }}
+                  style={{
+                    width: `${colW}px`,
+                    minWidth: `${colW}px`,
+                    maxWidth: `${colW}px`,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    padding: "0px 0px 0px 6px",   // right-pad for handle
+                    position: "relative",           // required for absolute handle
+                    boxSizing: "border-box",
+                  }}
+                >
+                  <TableSortLabel
+                    active={orderBy === column.id}
+                    direction={orderBy === column.id ? order : "asc"}
+                    onClick={createSortHandler(column)}
+                    sx={{
+                      fontSize: "12px", fontWeight: 600,
+                      maxWidth: "calc(100% - 8px)",
+                      overflow: "hidden", textOverflow: "ellipsis",
+                      "&.MuiTableSortLabel-root": { color: "#cbd5f5" },
+                      "&:hover": { color: "#fff" },
+                      "&.Mui-active": { color: "#818cf8" },
+                      "& .MuiTableSortLabel-icon": { color: "#818cf8 !important" },
                     }}
                   >
-                    <TableSortLabel
-                      active={orderBy === column.id}
-                      direction={orderBy === column.id ? order : "asc"}
-                      onClick={createSortHandler(column)}
-                      sx={{
-                        padding: "0px",
-                        margin: "0px",
-                        "&.MuiTableSortLabel-root": {
-                          color: "white",
-                          fontSize: "0.775rem",
-                        },
-                        "&.MuiTableSortLabel-root:hover": { color: "#fff" },
-                        "&.Mui-active": { color: "#fff" },
-                        "& .MuiTableSortLabel-icon": {
-                          color: "#fff !important",
-                        },
-                        ...(maxColumnsValues[column.id] !== undefined &&
-                          maxColumnsValues[column.id].toString().length > 0 && {
-                          maxWidth: inputWidth,
-                        }),
-                      }}
-                    >
-                      {column.label}
-                      {orderBy === column ? (
-                        <Box component="span" sx={visuallyHidden}>
-                          {order === "desc"
-                            ? "sorted descending"
-                            : "sorted ascending"}
-                        </Box>
-                      ) : null}
-                    </TableSortLabel>
-                  </StyledTableCell>
-                )
+                    {column.label}
+                    {orderBy === column ? (
+                      <Box component="span" sx={visuallyHidden}>
+                        {order === "desc" ? "sorted descending" : "sorted ascending"}
+                      </Box>
+                    ) : null}
+                  </TableSortLabel>
+
+                  {/* ── Drag handle (hover via CSS, never toggled by JS) ─── */}
+                  <span
+                    className="col-rz-handle"
+                    onMouseDown={(e) => startResize(e, column.id)}
+                    onDoubleClick={(e) => { e.stopPropagation(); resetColumnWidth(column.id); }}
+                    title="Drag to resize · Double-click to reset"
+                  />
+                </StyledTableCell>
               );
             })}
           </TableRow>
@@ -915,14 +1123,55 @@ export default function CustomTable({
     };
 
     return (
-      <TableRow sx={{ bgcolor: "white" }}>
+      <TableRow
+        // sx={{
+        //   position: "sticky",
+        //   top: 0,
+        //   zIndex: 10,
+
+        //   // 🔥 WARM WHITE GLASS
+        //   background:
+        //     "linear-gradient(135deg, rgba(255,255,255,0.7), rgba(255,255,255,0.4))",
+
+        //   backdropFilter: "blur(20px) saturate(160%)",
+        //   WebkitBackdropFilter: "blur(20px) saturate(160%)",
+
+        //   borderBottom: "1px solid rgba(0,0,0,0.05)",
+
+        //   // 🔥 3D FLOATING EFFECT
+        //   boxShadow: `
+        //     0 6px 20px rgba(0,0,0,0.1),
+        //     inset 0 1px 0 rgba(255,255,255,0.6)
+        //   `,
+        // }}
+        hover
+        sx={{
+          transition: "all 0.25s ease",
+          background: "rgba(255,255,255,0.4)",
+
+          "&:hover": {
+            background:
+              "linear-gradient(90deg, rgba(99,102,241,0.08), rgba(139,92,246,0.08))",
+            transform: "translateY(-1px)",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+          },
+        }}
+      >
         {Enable_Checkbox_Tag_Indicator && ( // Remove Reset icon
           <TableCell
             sx={{
               padding: "0px",
-              width: "10px",
-              margin: "0px",
-              borderRight: "1px solid #ccc",
+              // width: "10px",
+              margin: "0px 0px 0px 0px",
+              borderRight: "1px solid #ccc", transition: "all 0.25s ease",
+              background: "rgba(255,255,255,0.4)",
+
+              "&:hover": {
+                background:
+                  "linear-gradient(90deg, rgba(99,102,241,0.08), rgba(139,92,246,0.08))",
+                transform: "translateY(-1px)",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+              },
             }}
             onClick={(event) => {
               event.stopPropagation();
@@ -931,7 +1180,7 @@ export default function CustomTable({
           >
             <IconButton
               small="small"
-              sx={{ padding: "0px" }}
+              sx={{ padding: "0px", margin: "0px 0px 0px 4px", }}
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault(); // Prevent accidental focus issues
@@ -1141,20 +1390,16 @@ export default function CustomTable({
               InputProps={{
                 endAdornment: <SearchButton name={col} />,
                 sx: {
-                  fontSize: 12,
-                  marginTop: "2px",
+                  height: "22px",   // 🔥 FIX HEIGHT
+                  fontSize: "11px",
                   padding: "0px",
-                  height: "20px",
-                  textAlign: "left",
                 },
               }}
               inputProps={{
                 sx: {
-                  fontSize: 12,
-                  padding: "0px 0px 0px 3px",
-                  height: "20px",
-                  textAlign: "left",
-                  "&::placeholder": { textAlign: "left", padding: "0px" },
+                  padding: "0px 4px",
+                  height: "22px",
+                  fontSize: "11px",
                 },
               }}
             />
@@ -1168,6 +1413,34 @@ export default function CustomTable({
               value={value}
               placeholder={placeholderName}
               disabled={LockCheck}
+              size="small" // 🔥 important
+              sx={{
+                width: "100%",
+
+                // 🔥 REMOVE EXTRA HEIGHT
+                "& .MuiInputBase-root": {
+                  height: "22px",       // 🔥 main control
+                  fontSize: "12px",
+                },
+
+                "& input": {
+                  padding: "0px 4px",
+                  height: "22px",
+                  lineHeight: "22px",
+                  boxSizing: "border-box",
+                },
+
+                // 🔥 REMOVE UNDERLINE SPACE
+                "& .MuiInput-underline:before": {
+                  borderBottom: "1px solid rgba(0,0,0,0.2)",
+                },
+                "& .MuiInput-underline:hover:before": {
+                  borderBottom: "1px solid rgba(0,0,0,0.4)",
+                },
+                "& .MuiInput-underline:after": {
+                  borderBottom: "1px solid #6366f1",
+                },
+              }}
             />
           );
 
@@ -1179,7 +1452,7 @@ export default function CustomTable({
                 whiteSpace: "nowrap",
                 padding: "0px",
                 margin: "0px",
-                paddingLeft: "3px",
+                paddingLeft: "0px",
               }}
             >
               {isDateField
@@ -1204,14 +1477,33 @@ export default function CustomTable({
         ? selected.flatMap((obj) => Object.values(obj)).flat()
         : [];
 
+    // const getRowBackgroundColor = (row, rowIndex) => {
+    //   const tsfErr = row?.ERROR_MESSAGE?.length > 0 ?? false;
+    //   const highlight = highlightRows.includes(row.SR_NO);
+
+    //   if (tsfErr) return selectedRow === row.SR_NO ? "#FF6666" : "#FF9999";
+    //   if (selectedRow === row.SR_NO) return "#CDF0FF";
+    //   if (highlight) return "#FFF2B2";
+    //   return "rgba(255,255,255,0.5)";
+    // };
+
     const getRowBackgroundColor = (row, rowIndex) => {
       const tsfErr = row?.ERROR_MESSAGE?.length > 0 ?? false;
       const highlight = highlightRows.includes(row.SR_NO);
 
-      if (tsfErr) return selectedRow === row.SR_NO ? "#FF6666" : "#FF9999";
-      if (selectedRow === row.SR_NO) return "#CDF0FF";
-      if (highlight) return "#FFF2B2";
-      return rowIndex % 2 === 0 ? "#F2F2F2" : "#DCDCDC";
+      // GLASS CHANGE ✦ – use translucent tints so container glass shows through
+      if (tsfErr)
+        return selectedRow === row.SR_NO
+          ? "rgba(239, 68, 68, 0.35)"   // error + selected  → rose glass
+          : "rgba(239, 68, 68, 0.18)";  // error only        → faint rose glass
+      if (selectedRow === row.SR_NO)
+        return "rgba(99, 102, 241, 0.22)";  // selected row  → indigo glass
+      if (highlight)
+        return "rgba(250, 204, 21, 0.18)";  // highlighted   → amber glass
+      // Default alternating rows – very subtle glass wash
+      return rowIndex % 2 === 0
+        ? "rgba(255, 255, 255, 0.5)"
+        : "rgba(255, 255, 255, 0.4)";
     };
 
     const handleRowDPDChange = (name, value, index) => {
@@ -1438,7 +1730,21 @@ export default function CustomTable({
                   key={row.SR_NO}
                   onClick={() => rowClick(row)}
                   onDoubleClick={() => handleView && handleView(row)}
+                  sx={{
+                    // GLASS CHANGE ✦ – smooth spring-like transition for lift effect
+                    transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
+                    cursor: "pointer",
+
+                    // GLASS CHANGE ✦ – lift row on hover (3-D floating card effect)
+                    "&:hover": {
+                      background: "rgba(99, 102, 241, 0.10)",
+                      transform: "translateY(-1px)",
+                      boxShadow:
+                        "0 4px 20px rgba(99, 102, 241, 0.18), inset 0 0 0 1px rgba(99,102,241,0.15)",
+                    },
+                  }}
                   style={{
+                    // GLASS CHANGE ✦ – uses the updated getRowBackgroundColor (Change 1)
                     backgroundColor: getRowBackgroundColor(row, rowIndex),
                   }}
                 >
@@ -1469,6 +1775,20 @@ export default function CustomTable({
                           display: "flex",
                           justifyContent: "center",
                           alignItems: "center",
+                          margin: '0px',
+                          // color: "#94a3b8", 
+                          "&.Mui-checked": {
+                            color: "#6366f1",
+                          },
+                          // 🔥 DISABLED (unchecked)
+                          "&.Mui-disabled": {
+                            color: "rgba(255,255,255,0.3)",
+                          },
+
+                          // 🔥 DISABLED + CHECKED (IMPORTANT)
+                          "&.Mui-checked.Mui-disabled": {
+                            color: "rgba(99,202,241,0.4)",
+                          },
                         }}
                       />
                     </TableCell>
@@ -1480,21 +1800,36 @@ export default function CustomTable({
                     const col = rowCol?.id;
                     const cellValue = row[col];
                     const keyLower = key.toLowerCase();
+
+                    const dynamicDescKeys = ManageHeaderData.filter((key) => {
+                      const rowCol = headColumns.find((col) => col.id === key);
+                      const col = rowCol?.id;
+                      const value = row[col];
+
+                      return typeof value === "string" && value.length >= 12;
+                    });
+
                     const descripArray = [
                       "_desc",
                       "description",
                       "error_message",
                       "name",
-                    ]; //VALIDATION
-                    if (pageName === "Allocation Summary")
-                      descripArray.push("validation");
+                      ...dynamicDescKeys,
+                    ];
+                    // const descripArray = [
+                    //   "_desc",
+                    //   "description",
+                    //   "error_message",
+                    //   "name",
+                    // ]; //VALIDATION
+                    // String(cellValue.length) > 0 && String(cellValue.length) >= 20 ?  descripArray.push(key):null;
+                    console.log("rowCol: ", descripArray, key, row, cellValue);
                     const isIconDesc =
                       (descripArray.some((sub) => keyLower.includes(sub)) ||
                         key in descField) &&
                       cellValue?.length > 0;
 
                     const isEditDate =
-                      ["EISD"].includes(col) &&
                       editableCols?.includes(col) &&
                       isEditable;
                     const isEditableCol =
@@ -1513,14 +1848,16 @@ export default function CustomTable({
                       ? dropDownVal.SWITCH[col]?.[row[swtichDPD[col]]] || []
                       : dropDownVal[col] || [];
 
-                    const selectedValue = options.find(
-                      (obj) =>
-                        obj.CODE === row[col] ||
-                        (col === "TRN_TYPE" &&
-                          obj.LABEL?.toUpperCase() ===
-                          row?.TRN_NAME?.toUpperCase()) ||
-                        obj.LABEL === row[col]
-                    );
+                    if (options.length > 0) {
+                      const selectedValue = options.find(
+                        (obj) =>
+                          obj.CODE === row[col] ||
+                          (col === "TRN_TYPE" &&
+                            obj.LABEL?.toUpperCase() ===
+                            row?.TRN_NAME?.toUpperCase()) ||
+                          obj.LABEL === row[col]
+                      )
+                    }
                     const istoggCols =
                       toggleColumns.includes(col) ||
                       editableRowIds.includes(row.SR_NO);
@@ -1543,7 +1880,9 @@ export default function CustomTable({
                             inputProps={{
                               maxLength: 20,
                               style: {
-                                backgroundColor: "#fff",
+                                background: "rgba(255,255,255,0.5)",
+                                backdropFilter: "blur(6px)",
+                                border: "1px solid rgba(0,0,0,0.1)",
                                 padding: "0px 0px 0px 5px",
                                 height: "22px",
                                 textAlign: "left",
@@ -1700,7 +2039,8 @@ export default function CustomTable({
                                       padding: "5px",
                                       height: "20px",
                                       textAlign: "left",
-                                      backgroundColor: "white",
+                                      background: "rgba(255,255,255,0.5)",
+                                      backdropFilter: "blur(6px)",
                                     },
                                   }}
                                   disabled={freeze}
@@ -1737,13 +2077,17 @@ export default function CustomTable({
                                 }
                               }}
                               sx={{
-                                backgroundColor: "white",
+                                // backgroundColor: "white",
                                 padding: "1px 3px",
                                 height: "21px",
-                                minHeight: "19px",
-                                lineHeight: "19px",
-                                border: "1px solid lightgray",
+                                minHeight: "21px",
+                                lineHeight: "21px",
+                                // border: "1px solid lightgray",
                                 borderRadius: "3px",
+                                background: "rgba(255,255,255,0.5)",
+                                backdropFilter: "blur(6px)",
+                                border: "1px solid rgba(0,0,0,0.1)",
+                                borderRadius: "6px",
                               }}
                             >
                               {row[col]}
@@ -1839,41 +2183,110 @@ export default function CustomTable({
                       );
                     } else if (isIconDesc) {
                       return (
+                        // <StyledTableCellBody
+                        //   key={index}
+                        //   align="right"
+                        //   sx={{
+                        //     padding: "0px 0px 0px 3px",
+                        //     textAlign: "left",
+                        //     fontSize: "12px",
+                        //     whiteSpace: "nowrap",
+                        //     overflow: "hidden",
+                        //     textOverflow: "ellipsis",
+                        //     maxWidth: "100px",
+                        //     borderRight: "1px solid #ccc",
+                        //   }}
+                        // >
+                        //   <Box display="flex" justifyContent="space-between">
+                        //     <InputLabel
+                        //       sx={{
+                        //         paddingTop: "3px",
+                        //         fontSize: "12px",
+                        //         color: "rgb(10, 10, 10)",
+                        //         whiteSpace: "nowrap",
+                        //         overflow: "hidden",
+                        //         textOverflow: "ellipsis",
+                        //       }}
+                        //     >
+                        //       {cellValue}
+                        //     </InputLabel>
+                        //     <Button
+                        //       sx={{
+                        //         color: "#6396f1",
+                        //         padding: 0,
+                        //         "&:hover": { backgroundColor: "transparent" },
+                        //       }}
+                        //       size="small"
+                        //       onClick={() => {
+                        //         const descText =
+                        //           key in descField
+                        //             ? `${row[col]}-${row[descField[key]]}`
+                        //             : String(row[key]);
+                        //         setOpenDialog(true);
+                        //         setDialogData(descText);
+                        //       }}
+                        //       startIcon={<InfoIcon style={{ fontSize: 16, }} />}
+                        //     />
+                        //   </Box>
+                        // </StyledTableCellBody>
                         <StyledTableCellBody
                           key={index}
-                          align="right"
+                          align="left"
                           sx={{
-                            padding: "0px 0px 0px 3px",
-                            textAlign: "left",
-                            fontSize: "12px",
-                            whiteSpace: "nowrap",
+                            padding: "0px 2px 0px 3px",
+                            // The cell clips at column width – no hardcoded maxWidth
                             overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            maxWidth: "100px",
-                            borderRight: "1px solid #ccc",
+                            borderRight: "1px solid rgba(255,255,255,0.07)",
                           }}
                         >
-                          <Box display="flex" justifyContent="space-between">
+                          {/*
+           * Layout: flex row, text takes all remaining space (minWidth:0
+           * is CRITICAL – without it flex children don't shrink below
+           * their content size and overflow instead of truncating).
+           * Icon is shrink:0 so it always stays fully visible on the right.
+           *
+           * Result: "Tarun Vardh…  [ⓘ]"
+           */}
+                          <Box
+                            display="flex"
+                            alignItems="center"
+                            sx={{ width: "100%", gap: "2px" }}
+                          >
+                            {/* ── Truncated text ─── */}
                             <InputLabel
                               sx={{
-                                paddingTop: "3px",
+                                flex: "1 1 0",          // grow, shrink, basis:0
+                                minWidth: 0,            // CRITICAL: allows flex child to shrink
                                 fontSize: "12px",
-                                color: "rgb(10, 10, 10)",
+                                color: "inherit",
                                 whiteSpace: "nowrap",
                                 overflow: "hidden",
                                 textOverflow: "ellipsis",
+                                paddingTop: "2px",
+                                lineHeight: "1.4",
+                                cursor: "default",
                               }}
+                              title={cellValue}         // full value on native tooltip
                             >
                               {cellValue}
                             </InputLabel>
-                            <Button
-                              sx={{
-                                color: "CadetBlue",
-                                padding: 0,
-                                "&:hover": { backgroundColor: "transparent" },
-                              }}
+
+                            {/* ── Info icon pinned to right, never truncated ─── */}
+                            <IconButton
                               size="small"
-                              onClick={() => {
+                              sx={{
+                                flex: "0 0 auto",       // never shrink or grow
+                                padding: "1px",
+                                color: "#64748b",
+                                "&:hover": {
+                                  color: "#6366f1",
+                                  backgroundColor: "rgba(99,102,241,0.10)",
+                                },
+                                borderRadius: "4px",
+                                transition: "color 0.15s, background 0.15s",
+                              }}
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 const descText =
                                   key in descField
                                     ? `${row[col]}-${row[descField[key]]}`
@@ -1881,8 +2294,9 @@ export default function CustomTable({
                                 setOpenDialog(true);
                                 setDialogData(descText);
                               }}
-                              startIcon={<InfoIcon style={{ fontSize: 16 }} />}
-                            />
+                            >
+                              <InfoIcon style={{ fontSize: 14 }} />
+                            </IconButton>
                           </Box>
                         </StyledTableCellBody>
                       );
@@ -1921,6 +2335,7 @@ export default function CustomTable({
                                   width: "100%", //background: rowIndex % 2 === 0 ? "#DCDCDC"  : "#F2F2F2",
                                   marginBottom: "2px",
                                   justifyItems: "start", //width:  `${calculateWidth(maxColumnsValues[key].toString(), key) + 5}px`
+
                                 }}
                               >
                                 {val}
@@ -1953,7 +2368,11 @@ export default function CustomTable({
             }).map((_, i) => (
               <TableRow
                 key={`empty-${i}`}
-                sx={{ backgroundColor: i % 2 === 0 ? "#F2F2F2" : "#DCDCDC" }}
+                sx={{
+                  // GLASS CHANGE ✦ – near-invisible glass placeholder row
+                  background: "rgba(255, 255, 255, 0.015)",
+                  borderBottom: "1px solid rgba(255,255,255,0.04)",
+                }}
               >
                 {Enable_Checkbox_Tag_Indicator && (
                   <TableCell
@@ -1972,6 +2391,10 @@ export default function CustomTable({
                         padding: 0,
                         display: "flex",
                         justifyContent: "center",
+                        color: "#94a3b8",
+                        "&.Mui-checked": {
+                          color: "#6366f1",
+                        },
                       }}
                     />
                   </TableCell>
@@ -2002,7 +2425,9 @@ export default function CustomTable({
               <TableRow
                 key="aggregate-row"
                 style={{
-                  background: "#bc8f8f",
+                  background: "rgba(255,255,255,0.6)",
+                  backdropFilter: "blur(10px)",
+                  fontWeight: 600,
                   position: "sticky",
                   top: -1,
                   zIndex: 2,
@@ -2063,14 +2488,25 @@ export default function CustomTable({
         component="fieldset"
         display="inline-block"
         sx={{
-          backgroundColor: "",
-          padding: "0px 0px 0px 0px",
-          borderRadius: 1,
-          boxShadow: 2,
-          border: "0",
-          borderBottom: 3,
-          backgroundColor: "",
+          // GLASS CHANGE ✦ – frosted outer card
+          padding: "0px",
+          borderRadius: "14px",
+
+          // Multi-layer glass surface
+          background:
+            "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)",
+          backdropFilter: "blur(24px) saturate(180%)",
+          WebkitBackdropFilter: "blur(24px) saturate(180%)",
+
+          // Glass edge border (top-left corner brightest for light-source illusion)
+          border: "1px solid rgba(255, 255, 255, 0.12)",
+
+          // 3-D layered shadow: ambient + indigo glow
+          boxShadow:
+            "0 8px 32px rgba(0,0,0,0.45), 0 2px 8px rgba(99,102,241,0.15), inset 0 1px 0 rgba(255,255,255,0.1)",
+
           width: isScreenBigger ? cWidth : sWidth,
+          overflow: "hidden", margin: "0px"
         }}
       >
         <div
@@ -2180,51 +2616,261 @@ export default function CustomTable({
                 ))}
             </div>
 
+            {/* ── Column Width Controls ───────────────────────────────────────── */}
+            <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+              {/* Expand All: every column → MAX_WIDTH */}
+              <IconButton
+                size="small"
+                title="Expand all columns"
+                onClick={expandAll}
+                sx={{
+                  color: "#94a3b8",
+                  background: "rgba(255,255,255,0.06)",
+                  backdropFilter: "blur(8px)",
+                  border: "1px solid rgba(255,255,255,0.10)",
+                  borderRadius: "6px",
+                  padding: "3px 6px",
+                  fontSize: "11px",
+                  gap: "3px",
+                  "&:hover": {
+                    background: "rgba(99,102,241,0.15)",
+                    color: "#818cf8",
+                    border: "1px solid rgba(99,102,241,0.35)",
+                  },
+                  transition: "all 0.18s ease",
+                }}
+              >
+                <span style={{ fontSize: "12px", letterSpacing: "1px" }}>↔</span>
+                <span style={{ fontSize: "10px", fontWeight: 600 }}>Expand</span>
+              </IconButton>
+
+              {/* Collapse / Reset All: every column → auto-calculated default */}
+              <IconButton
+                size="small"
+                title="Reset all column widths to default"
+                onClick={collapseAll}
+                sx={{
+                  color: "#94a3b8",
+                  background: "rgba(255,255,255,0.06)",
+                  backdropFilter: "blur(8px)",
+                  border: "1px solid rgba(255,255,255,0.10)",
+                  borderRadius: "6px",
+                  padding: "3px 6px",
+                  fontSize: "11px",
+                  gap: "3px",
+                  "&:hover": {
+                    background: "rgba(99,102,241,0.15)",
+                    color: "#818cf8",
+                    border: "1px solid rgba(99,102,241,0.35)",
+                  },
+                  transition: "all 0.18s ease",
+                }}
+              >
+                <span style={{ fontSize: "12px" }}>⇔</span>
+                <span style={{ fontSize: "10px", fontWeight: 600 }}>Reset</span>
+              </IconButton>
+            </div>
+
             {Enable_InputSearch_Indicator && (
+              // <div
+              //   style={{
+              //     flex: "0",
+              //     // GLASS CHANGE ✦ – frosted glass pill button
+              //     background: isSHovered
+              //       ? "rgba(99, 102, 241, 0.20)"
+              //       : "rgba(255, 255, 255, 0.07)",
+              //     backdropFilter: "blur(8px)",
+              //     border: "1px solid rgba(255,255,255,0.12)",
+              //     borderRadius: "8px",
+              //     padding: "0px 8px",
+              //     margin: "2px",
+              //     height: "30px",
+              //     minHeight: "30px",
+              //     display: "flex",
+              //     alignItems: "center",
+              //     cursor: "pointer",
+              //     transition: "all 0.18s ease",
+              //     boxShadow: isSHovered
+              //       ? "0 4px 14px rgba(99,102,241,0.25)"
+              //       : "0 2px 6px rgba(0,0,0,0.2)",
+              //   }}
+              //   title="Search"
+              //   onMouseEnter={() => {
+              //     setIsHovered(true);
+              //   }}
+              //   onMouseLeave={() => {
+              //     setIsHovered(false);
+              //   }}
+              //   onClick={handleToggle}
+              // >
+              //   <ManageSearchIcon
+              //     variant="contained"
+              //     style={{
+              //       backgroundColor: isSHovered ? "#f5f5f5" : "white",
+              //       //border:"1px solid blue",
+              //       marginTop: "2px",
+              //     }}
+              //     title="Search"
+              //   />
+              // </div>
               <div
                 style={{
+                  position: "relative",
                   flex: "0",
-                  backgroundColor: isSHovered ? "#f5f5f5" : "white",
-                  borderRadius: "20%",
-                  padding: "0px 8px 0px 8px",
-                  marginRight: "2px",
-                  height: "30px",
-                  minHeight: "30px",
-                  //border:"1px solid red"
+
+                  // 🔥 TRUE GLASS (NO WHITE BG)
+                  background: "rgba(255,255,255,0.08)",
+                  backdropFilter: "blur(14px)",
+                  WebkitBackdropFilter: "blur(14px)",
+
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  borderRadius: "10px",
+
+                  height: "32px",
+                  width: "36px",
+
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+
+                  cursor: "pointer",
+                  overflow: "hidden",
+
+                  transition: "all 0.25s ease",
+
+                  // 🔥 DEPTH
+                  boxShadow: isSHovered
+                    ? "0 8px 25px rgba(99,102,241,0.4)"
+                    : "0 3px 10px rgba(0,0,0,0.3)",
+
+                  transform: isSHovered ? "translateY(-2px)" : "translateY(0)",
                 }}
-                title="Search"
-                onMouseEnter={() => {
-                  setIsHovered(true);
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}
+                onClick={(e) => {
+                  handleToggle();
+
+                  // 🔥 RIPPLE EFFECT
+                  const ripple = document.createElement("span");
+                  ripple.style.position = "absolute";
+                  ripple.style.borderRadius = "50%";
+                  ripple.style.background = "rgba(255,255,255,0.4)";
+                  ripple.style.transform = "scale(0)";
+                  ripple.style.animation = "ripple 600ms linear";
+                  ripple.style.width = ripple.style.height = "100px";
+                  ripple.style.left = `${e.nativeEvent.offsetX - 50}px`;
+                  ripple.style.top = `${e.nativeEvent.offsetY - 50}px`;
+
+                  e.currentTarget.appendChild(ripple);
+
+                  setTimeout(() => ripple.remove(), 600);
                 }}
-                onMouseLeave={() => {
-                  setIsHovered(false);
-                }}
-                onClick={handleToggle}
               >
-                <ManageSearchIcon
-                  variant="contained"
+                {/* 🔥 SHINE EFFECT */}
+                <div
                   style={{
-                    backgroundColor: isSHovered ? "#f5f5f5" : "white",
-                    //border:"1px solid blue",
-                    marginTop: "2px",
+                    position: "absolute",
+                    top: 0,
+                    left: "-100%",
+                    width: "100%",
+                    height: "100%",
+                    background:
+                      "linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent)",
+                    transition: "0.5s",
+                    transform: isSHovered ? "translateX(200%)" : "translateX(0)",
                   }}
-                  title="Search"
+                />
+
+                {/* 🔥 ICON (NO BACKGROUND!) */}
+                <ManageSearchIcon
+                  style={{
+                    color: isSHovered ? "#fff" : "#cbd5f5",
+                    fontSize: "18px",
+                    transition: "0.2s",
+                    background: "transparent", // 🔥 IMPORTANT
+                  }}
                 />
               </div>
             )}
+
             {tableName.length > 0 && Enable_CSVDownload_Indicator && (
-              <div
+              // <div
+              //   title="Download"
+              //   // style={{
+              //   //   flex: "0",
+              //   //   borderRadius: "20%",
+              //   //   padding: "0px 0px 0px 5px",
+              //   //   margin: "2px",
+              //   //   height: "30px",
+              //   //   minHeight: "30px",
+              //   //   display: "flex",
+              //   //   alignItems: "center",
+              //   // }}
+              //   style={{
+              //     flex: "0",
+
+              //     // 🔥 GLASS BACKGROUND
+              //     // background: isSHovered1
+              //     //   ? "rgba(255,255,255,0.25)"
+              //     //   : "rgba(255,255,255,0.1)",
+
+              //     backdropFilter: "blur(12px)",
+              //     WebkitBackdropFilter: "blur(12px)",
+
+              //     border: "1px solid rgba(255,255,255,0.25)",
+
+              //     borderRadius: "10px",
+
+              //     padding: "0px 10px",
+              //     margin: "2px",
+
+              //     height: "32px",
+              //     minHeight: "32px",
+
+              //     display: "flex",
+              //     alignItems: "center",
+              //     justifyContent: "center",
+
+              //     cursor: "pointer",
+
+              //     // 🔥 3D DEPTH
+              //     // boxShadow: isSHovered1
+              //     //   ? "0 6px 20px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.6)"
+              //     //   : "0 2px 8px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.4)",
+
+              //     // 🔥 SMOOTH ANIMATION
+              //     transition: "all 0.25s ease",
+
+              //     // 🔥 HOVER LIFT
+              //     // transform: isSHovered1 ? "translateY(-2px)" : "translateY(0px)",
+              //     "&:hover": {
+              //       transform: "translateY(-2px)",
+              //       boxShadow: "0 8px 25px rgba(99,102,241,0.4)",
+
+              //       "& .icon": {
+              //         color: "#fff",
+              //       },
+
+              //       "& .shine": {
+              //         transform: "translateX(200%)",
+              //       },
+              //     },
+              //   }}
+              //   onClick={(e) => {
+              //     setDwnldStatus(false);
+              //     setOpenDialog(true);
+              //     setDialogData(
+              //       `Do you want to download the '${tableName}' report?`
+              //     );
+              //   }}
+              // >
+              //   <DownloadIcon
+              //     fontSize="small"
+              //     style={{ color: "DodgerBlue", marginTop: "3px" }}
+              //   />
+              // </div>
+              <Box
                 title="Download"
-                style={{
-                  flex: "0",
-                  borderRadius: "20%",
-                  padding: "0px 0px 0px 5px",
-                  margin: "2px",
-                  height: "30px",
-                  minHeight: "30px",
-                  display: "flex",
-                  alignItems: "center",
-                }}
                 onClick={(e) => {
                   setDwnldStatus(false);
                   setOpenDialog(true);
@@ -2232,85 +2878,364 @@ export default function CustomTable({
                     `Do you want to download the '${tableName}' report?`
                   );
                 }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "#f5f5f5";
-                  e.currentTarget.style.boxShadow =
-                    "0px 4px 8px rgba(0, 0, 0, 0.2)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "white";
-                  e.currentTarget.style.boxShadow = "none";
+                sx={{
+                  flex: "0 0 50px",
+
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+
+                  border: "1px solid rgba(255,255,255,0.25)",
+                  borderRadius: "10px",
+
+                  padding: "0px 10px",
+                  margin: "2px",
+
+                  height: "30px",
+                  minHeight: "30px",
+                  width: '50px',
+
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+
+                  cursor: "pointer",
+                  position: "relative",
+                  overflow: "hidden",
+
+                  transition: "all 0.25s ease",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+
+                  // 🔥 HOVER WORKS HERE
+                  "&:hover": {
+                    transform: "translateY(-2px)",
+                    boxShadow: "0 8px 25px rgba(99,102,241,0.4)",
+
+                    "& .icon": {
+                      color: "#fff",
+                    },
+
+                    "& .shine": {
+                      transform: "translateX(200%)",
+                    },
+                  },
                 }}
               >
-                <DownloadIcon
-                  fontSize="small"
-                  style={{ color: "DodgerBlue", marginTop: "3px" }}
+                {/* 🔥 SHINE */}
+                <Box
+                  className="shine"
+                  sx={{
+                    position: "absolute",
+                    top: 0,
+                    left: "-100%",
+                    width: "100%",
+                    height: "100%",
+                    background:
+                      "linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent)",
+                    transition: "0.5s",
+                  }}
                 />
-              </div>
+
+                {/* 🔥 ICON */}
+                <DownloadIcon
+                  className="icon"
+                  fontSize="small"
+                  style={{
+                    fontSize: "20px",
+
+                    // 🔥 ICON COLOR GLOW
+                    color: "DodgerBlue",
+
+                    transition: "all 0.25s ease",
+                  }}
+                />
+              </Box>
             )}
-            {Enable_ManageColumns_Indicator && (
+            {/* {Enable_ManageColumns_Indicator && (
               <div
                 title="Manage Columns"
                 onMouseEnter={handleSEnter1}
                 onMouseLeave={handleSLeave1}
                 style={{
                   flex: "0",
-                  backgroundColor: isSHovered1 ? "#f5f5f5" : "white",
-                  borderRadius: "20%",
-                  padding: "0px 8px",
+
+                  // 🔥 GLASS BACKGROUND
+                  background: isSHovered1
+                    ? "rgba(255,255,255,0.25)"
+                    : "rgba(255,255,255,0.1)",
+
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+
+                  border: "1px solid rgba(255,255,255,0.25)",
+
+                  borderRadius: "10px",
+
+                  padding: "0px 10px",
                   margin: "2px",
-                  height: "30px",
-                  minHeight: "30px",
+
+                  height: "32px",
+                  minHeight: "32px",
+
                   display: "flex",
-                  alignItems: "center", // Centers the icon vertically
+                  alignItems: "center",
+                  justifyContent: "center",
+
+                  cursor: "pointer",
+
+                  // 🔥 3D DEPTH
+                  boxShadow: isSHovered1
+                    ? "0 6px 20px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.6)"
+                    : "0 2px 8px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.4)",
+
+                  // 🔥 SMOOTH ANIMATION
+                  transition: "all 0.25s ease",
+
+                  // 🔥 HOVER LIFT
+                  transform: isSHovered1 ? "translateY(-2px)" : "translateY(0px)",
                 }}
               >
                 <ViewColumnIcon
                   style={{
-                    padding: "0px",
-                    backgroundColor: isSHovered1 ? "#f5f5f5" : "white",
-                    color: "DodgerBlue",
-                    cursor: "pointer",
+                    fontSize: "20px",
+
+                    // 🔥 ICON COLOR GLOW
+                    color: isSHovered1 ? "#6366f1" : "#818cf8",
+
+                    transition: "all 0.25s ease",
                   }}
                   onClick={handleOpenDialogManageHeader}
-                  title="Manage Columns"
                 />
               </div>
+            )} */}
+
+            {Enable_ManageColumns_Indicator && (
+              <Box
+                title="Manage columns"
+                sx={{
+                  flex: "0 0 50px",
+
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+
+                  border: "1px solid rgba(255,255,255,0.25)",
+                  borderRadius: "10px",
+
+                  padding: "0px 10px",
+                  margin: "2px",
+
+                  height: "30px",
+                  minHeight: "30px",
+                  width: '50px',
+
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+
+                  cursor: "pointer",
+                  position: "relative",
+                  overflow: "hidden",
+
+                  transition: "all 0.25s ease",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+
+                  // 🔥 HOVER WORKS HERE
+                  "&:hover": {
+                    transform: "translateY(-2px)",
+                    boxShadow: "0 8px 25px rgba(99,102,241,0.4)",
+
+                    "& .icon": {
+                      color: "#fff",
+                    },
+
+                    "& .shine": {
+                      transform: "translateX(200%)",
+                    },
+                  },
+                }}
+              >
+                {/* 🔥 SHINE */}
+                <Box
+                  className="shine"
+                  sx={{
+                    position: "absolute",
+                    top: 0,
+                    left: "-100%",
+                    width: "100%",
+                    height: "100%",
+                    background:
+                      "linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent)",
+                    transition: "0.5s",
+                  }}
+                />
+
+                {/* 🔥 ICON */}
+                <ViewColumnIcon
+                  style={{
+                    fontSize: "20px",
+
+                    // 🔥 ICON COLOR GLOW
+                    color: "#f0f0f0",
+
+                    transition: "all 0.25s ease",
+                  }}
+                  onClick={handleOpenDialogManageHeader}
+                />
+              </Box>
             )}
           </div>
         </div>
 
         <Paper
+          elevation={0}
           sx={{
-            width: isScreenBigger ? cWidth : spWidth, // minWidth: '320px', background:'yellowgreen',
-            minWidth: "300px",
-            margin: "0px 0px 0px 0px",
-            padding: "1px 5px 5px 5px",
-            borderRadius: 0,
-            boxShadow: 0,
-            border: "0",
+            width: isScreenBigger ? cWidth : spWidth,
+            margin: "0px",
+            borderRadius: "2px",
+
+            // GLASS CHANGE ✦ – deep navy frosted glass panel (matches header cells)
+            background:
+              "linear-gradient(160deg, rgba(15,23,42,0.75) 0%, rgba(10,15,30,0.85) 100%)",
+            backdropFilter: "blur(24px) saturate(160%)",
+            WebkitBackdropFilter: "blur(24px) saturate(160%)",
+
+            // Glass edge + inner top highlight for 3-D depth
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            boxShadow:
+              "0 16px 48px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)",
+
+            overflow: "hidden",
           }}
         >
+          {/* <TableContainer
+            // sx={{
+            //   borderRadius: "10px",
+            //   background: "rgba(15, 23, 42, 0.6)",
+            //   backdropFilter: "blur(16px)",
+            //   border: "1px solid rgba(255,255,255,0.08)",
+            //   overflow: "auto",
+
+            //   // 🔥 Smooth Scroll
+            //   "&::-webkit-scrollbar": {
+            //     height: "6px",
+            //     width: "6px",
+            //   },
+            //   "&::-webkit-scrollbar-thumb": {
+            //     background: "#6366f1",
+            //     borderRadius: "10px",
+            //   },
+            // }}
+            // component={Paper}
+            // sx={{
+            //   borderRadius: "10px",
+
+            //   background:
+            //     "linear-gradient(135deg, rgba(255,255,255,0.6), rgba(255,255,255,0.3))",
+
+            //   backdropFilter: "blur(20px)",
+            //   border: "1px solid rgba(255,255,255,0.4)",
+
+            //   boxShadow: "0 10px 40px rgba(0,0,0,0.15)",
+
+            //   overflow: "auto",
+            // }}
+
+            sx={{
+              // GLASS CHANGE ✦ – transparent scroll region inside the dark Paper
+              borderRadius: "2px",
+              background: "linear-gradient(135deg, rgba(255,255,255,0.6), rgba(255,255,255,0.5))",   // let Paper background show through
+              overflow: "auto",
+              backdropFilter: "blur(20px)",
+
+              // Styled scrollbars to match the indigo glass theme
+              "&::-webkit-scrollbar": {
+                height: "8px",
+                width: "5px",
+              },
+              "&::-webkit-scrollbar-track": {
+                background: "rgba(255,255,255,0.03)",
+              },
+              "&::-webkit-scrollbar-thumb": {
+                background: "rgba(99, 102, 241, 0.45)",
+                borderRadius: "10px",
+                "&:hover": {
+                  background: "rgba(99, 102, 241, 0.70)",
+                },
+              },
+            }}
+          > */}
           <TableContainer
             sx={{
-              maxHeight: isScreenBigger
-                ? largeScreenSizeHeight
-                : smallScreenSizeHeight, //background:'red',
-              borderRadius: "7px",
-              padding: 0,
-              margin: 0,
-              width: "100%",
-              paddingTop: "0px",
+              borderRadius: "2px",
+              background:
+                "linear-gradient(135deg, rgba(255,255,255,0.6), rgba(255,255,255,0.5))",
+              overflow: "auto",
+              backdropFilter: "blur(20px)",
+
+              // 🔥 SCROLLBAR BASE
+              "&::-webkit-scrollbar": {
+                width: "6px",
+                height: "8px", // default
+              },
+
+              // // 🔥 HORIZONTAL SCROLLBAR (IMPORTANT)
+              "&::-webkit-scrollbar:horizontal": {
+                height: "10px", // 👈 increase this
+              },
+
+              // // 🔥 VERTICAL SCROLLBAR
+              "&::-webkit-scrollbar:vertical": {
+                width: "6px",
+              },
+
+              // // TRACK
+              "&::-webkit-scrollbar-track": {
+                background: "rgba(255,255,255,0.05)",
+                borderRadius: "10px",
+              },
+
+              // // THUMB
+              "&::-webkit-scrollbar-thumb": {
+                background:
+                  "linear-gradient(135deg, rgba(99,102,241,0.6), rgba(139,92,246,0.6))",
+                borderRadius: "10px",
+              },
+
+              "&::-webkit-scrollbar-thumb:hover": {
+                background:
+                  "linear-gradient(135deg, rgba(99,102,241,0.9), rgba(139,92,246,0.9))",
+              },
+              "&::-webkit-scrollbar-button": {
+                display: "block",
+                height: "8px",   // 👈 same as scrollbar height
+                width: "5px",
+                backgroundColor: "rgba(99,102,241,0.3)",
+              }
             }}
-            component={Paper}
           >
+
             <Table
               stickyHeader
               aria-label="sticky table"
-              style={{ padding: 0, margin: 0, width: "100%" }}
+              style={{ padding: 0, margin: 0, tableLayout: "fixed", width: "100%" }}
             >
+              {/* colgroup forces body columns to respect the same widths as headers */}
+              <colgroup>
+                {Enable_Checkbox_Tag_Indicator && (
+                  <col style={{ width: "32px", minWidth: "32px" }} />
+                )}
+                {ManageHeaderData.map((colId) =>
+                  colId !== "SR_NO" ? (
+                    <col
+                      key={colId}
+                      style={{
+                        width: `${columnWidths[colId] ?? 100}px`,
+                        minWidth: `${columnWidths[colId] ?? 100}px`,
+                      }}
+                    />
+                  ) : null
+                )}
+              </colgroup>
               <TableHeaderFunc
-                className={customStyle.TitleHead}
                 numSelected={selected.length}
                 onSelectAllClick={handleSelectAllClick}
                 onRequestSort={handleSort}
@@ -2318,21 +3243,32 @@ export default function CustomTable({
                 orderBy={orderBy}
               />
               {inline_Filter_Indicator && (
-                <TableHead className={customStyle.SearchHead}>
+                <TableHead //className={customStyle.SearchHead}
+                >
                   {TableInlineFilterFunc()}
                 </TableHead>
               )}
               <TableBody
-                sx={{ border: "1px solid red", padding: 0, margin: 0 }}
+                // sx={{ border: "1px solid red", padding: 0, margin: 0 }}
+                sx={{
+                  // GLASS CHANGE ✦ – removed debug red border; no visible border on body
+                  padding: 0,
+                  margin: 0,
+                }}
               >
                 <TableBodyCode />
                 {tabTotal.length > 0 && (
                   <TableRow
+                    hover
                     sx={{
-                      position: "sticky",
-                      bottom: 0,
-                      backgroundColor: "#f5f5f5",
-                      zIndex: 2,
+                      transition: "all 0.2s ease",
+                      cursor: "pointer",
+
+                      "&:hover": {
+                        background:
+                          "linear-gradient(90deg, rgba(99,102,241,0.15), rgba(139,92,246,0.15))",
+                        transform: "scale(1.002)",
+                      },
                     }}
                   >
                     {ManageHeaderData.map((col, index) => {
@@ -2395,9 +3331,14 @@ export default function CustomTable({
             <div
               style={{
                 display: "flex",
-                alignItems: "center", //  FIX
+                alignItems: "center",
                 justifyContent: "space-between",
                 width: "100%",
+                // GLASS CHANGE ✦ – frosted footer separator
+                background: "rgba(255, 255, 255, 0.03)",
+                backdropFilter: "blur(10px)",
+                borderTop: "1px solid rgba(255, 255, 255, 0.07)",
+                padding: "0 8px",
               }}
             >
               {/* 🔹 LEFT SIDE */}
@@ -2409,11 +3350,7 @@ export default function CustomTable({
 
                   return selectedCount > 0 ? (
                     <span
-                      style={{
-                        marginLeft: "15px",
-                        fontSize: "14px",
-                        fontFamily: "Arial, sans-serif",
-                      }}
+                      style={{ margin: "2px 0px 0px 15px", fontSize: "14px", color: "#94a3b8" }}
                     >
                       Selected : {selectedCount}
                     </span>
@@ -2438,11 +3375,12 @@ export default function CustomTable({
 
                     return selectedCount > 0 ? (
                       <span
-                        style={{
-                          fontSize: "14px",
-                          fontFamily: "Arial, sans-serif",
-                          lineHeight: "1",
-                        }}
+                        // style={{
+                        //   fontSize: "14px",
+                        //   fontFamily: "Arial, sans-serif",
+                        //   lineHeight: "1",
+                        // }}
+                        style={{ margin: "2px 0px 0px 15px", fontSize: "14px", color: "#94a3b8" }}
                       >
                         Total Selected: {selectedCount}
                       </span>
@@ -2471,6 +3409,9 @@ export default function CustomTable({
                       lineHeight: "1",
                       margin: 0,
                     },
+                    "& .MuiTablePagination-displayedRows, & .MuiTablePagination-actions": {
+                      color: "#94a3b8",  // muted slate text for page count
+                    },
                   }}
                 />
               </div>
@@ -2495,6 +3436,20 @@ export default function CustomTable({
             setOpenDialog(false);
             setDialogData("");
           }}
+          PaperProps={{
+            sx: {
+              // GLASS CHANGE ✦ – floating glass dialog card
+              background:
+                // "linear-gradient(135deg, rgba(100,158,50,0.92) 0%, rgba(10,15,30,0.96) 100%)",
+                "linear-gradient(135deg, rgba(190,58,150,0.92) 0%, rgba(10,15,30,0.96) 100%)",
+              backdropFilter: "blur(24px)",
+              border: "1px solid rgba(255,255,255,0.10)",
+              boxShadow:
+                "0 24px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)",
+              borderRadius: "12px",
+              color: "#e2e8f0",
+            },
+          }}
         >
           <DialogTitle
             sx={{ margin: "0px", padding: "15px 0px 0px 0px" }}
@@ -2512,13 +3467,14 @@ export default function CustomTable({
           <DialogActions>
             <Button
               sx={{
-                backgroundColor: "",
+                backgroundColor: "#f0f0f0",
                 fontSize: "12px",
                 padding: "5px",
                 fontFamily: "system-ui",
                 width: "100px",
                 marginLeft: "5px",
                 marginTop: "2px",
+                color: '#000',
               }}
               onClick={
                 dwnldStatus
@@ -2542,7 +3498,7 @@ export default function CustomTable({
             {!dwnldStatus && (
               <Button
                 sx={{
-                  backgroundColor: "maroon",
+                  backgroundColor: "#ef4444",
                   width: "100px",
                   marginLeft: "5px",
                   marginTop: "2px",
@@ -2564,6 +3520,7 @@ export default function CustomTable({
           </DialogActions>
         </Dialog>
       </div>
+
       {/* MANAGE COLUMNS */}
       <div>
         <Dialog
@@ -2576,13 +3533,68 @@ export default function CustomTable({
             if (reason === "backdropClick") return;
             setOpenDialogManage(false);
           }}
+          // PaperProps={{
+          //   sx: {
+          //     // GLASS CHANGE ✦ – floating glass dialog card
+          //     // background:
+          //     //   "linear-gradient(135deg, rgba(120,158,150,0.92) 0%, rgba(10,15,30,0.96) 100%)",
+          //     inset: 0,
+          //     backgroundImage: "url('/backgrounds/bg-5.jpg')",
+          //     backgroundSize: "cover",
+          //     backgroundPosition: "center",
+          //     filter: "blur(0px)",   // 🔥 blur effect
+          //     transform: "scale(1.1)", // avoid edges
+          //     // zIndex: -2,
+          //     backdropFilter: "blur(24px)",
+          //     border: "1px solid rgba(255,255,255,0.10)",
+          //     boxShadow:
+          //       "0 24px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)",
+          //     borderRadius: "12px",
+          //     color: "#e2e8f0",
+          //   },
+          // }}
+          PaperProps={{
+            sx: {
+              position: "relative",
+              overflow: "hidden",
+              borderRadius: "12px",
+
+              // 🔥 GLASS BORDER + SHADOW
+              // border: "1px solid rgba(255,255,255,0.1)",
+              boxShadow:
+                "0 24px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)",
+
+              color: "#e2e8f0",
+
+              // 🔥 CONTENT ABOVE
+              zIndex: 1,
+
+              // 🔥 BLURRED BACKGROUND LAYER
+              "&::before": {
+                content: '""',
+                position: "absolute",
+                inset: 0,
+
+                backgroundImage: "url('/backgrounds/bg-5.jpg')",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+
+                filter: "blur(20px)", // ✅ blur ONLY bg
+                transform: "scale(1.5)", // avoid edges
+
+                zIndex: -1,
+              },
+
+            },
+          }}
         >
           <DialogTitle
             sx={{
               fontSize: "18px",
               height: "25px",
               padding: "2px 0px 2px 12px",
-              margin: "0px 0px 0px 0px",
+              margin: "0px 0px 10px 0px",
+              color: "#e2e8f0"
             }}
           >
             Manage Columns
@@ -2594,7 +3606,7 @@ export default function CustomTable({
               userSelect: "text",
               padding: "0px 0px 0px 10px",
               height: "240px",
-              margin: "0px 10px 0px 0px",
+              margin: "0px 10px 0px 0px", color: "#cbd5e1"
             }}
           >
             {headerManage()}
@@ -2604,10 +3616,10 @@ export default function CustomTable({
           >
             <Button
               sx={{
-                backgroundColor: "",
+                backgroundColor: "#f0f0f0",
                 fontSize: "12px",
                 margin: "0px 5px 0px 0px",
-                width: "125px",
+                width: "125px", color: '#000'
               }}
               onClick={handleShowAllManageHeader}
               autoFocus
@@ -2619,10 +3631,10 @@ export default function CustomTable({
             <Box>
               <Button
                 sx={{
-                  backgroundColor: "",
+                  backgroundColor: "#f0f0f0",
                   fontSize: "12px",
                   margin: "0px 0px 0px 0px",
-                  width: "100px",
+                  width: "100px", color: '#000'
                 }}
                 onClick={() => setOpenDialogManage(false)}
                 autoFocus

@@ -8,13 +8,269 @@ import { useLoader } from "../../../components/LoadingScreens/LoaderContext";
 import PageLoader from "../../../components/LoadingScreens/FullScreenLoader";
 
 // 🔹 Generate 100 rows
-const rowsData = Array.from({ length: 100 }, (_, index) => ({
-  id: index + 1,
-  name: `User ${index + 1}`,
-  email: `user${index + 1}@example.com`,
-  position: ["Developer", "Tester", "Manager"][index % 3],
-  department: ["IT", "HR", "Finance"][index % 3],
-}));
+// const getRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// const weightedRoles = [
+//   ...Array(40).fill("Developer"),
+//   ...Array(20).fill("Tester"),
+//   ...Array(10).fill("Manager"),
+//   ...Array(20).fill("Senior Developer"),
+//   ...Array(10).fill("Junior Tester"),
+// ];
+
+// const weightedDepartments = [
+//   ...Array(50).fill("IT"),
+//   ...Array(30).fill("HR"),
+//   ...Array(20).fill("Finance"),
+// ];
+
+// const rowsData = Array.from({ length: 100 }, (_, i) => ({
+//   id: i + 1,
+//   name: `User ${i + 1}`,
+//   position: getRandom(weightedRoles),
+//   department: getRandom(weightedDepartments),
+//   salary: Math.floor(Math.random() * 50000) + 30000, // 💰
+//   experience: Math.floor(Math.random() * 10) + 1, // 📈 years
+//   gender: getRandom(["Male", "Female"]),
+//   joinMonth: `M${Math.floor(Math.random() * 12) + 1}`, // 📅
+// }));
+
+// const rowsData = Array.from({ length: 100 }, (_, index) => ({
+//   id: index + 1,
+//   name: `User ${index + 1}`,
+//   email: `user${index + 1}@example.com`,
+//   position: ["Developer", "Tester", "Manager"][index % 3],
+//   department: ["IT", "HR", "Finance"][index % 3],
+// }));
+
+// 🔥 RANDOM PICK
+// const getRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// const makeOption = (val) => ({
+//   LABEL: val,
+//   VALUE: val,
+// });
+
+// // 🔥 UNIQUE NAMES
+// const firstNames = [
+//   "Aarav", "Vivaan", "Aditya", "Arjun", "Reyansh", "Krishna", "Ishaan", "Shaurya",
+//   "Ayaan", "Atharv", "Rohan", "Karan", "Rahul", "Siddharth", "Varun"
+// ];
+
+// const lastNames = [
+//   "Sharma", "Verma", "Reddy", "Naidu", "Patel", "Gupta", "Mehta", "Iyer",
+//   "Nair", "Kapoor", "Joshi", "Chauhan", "Yadav", "Mishra", "Das"
+// ];
+
+// // 🔥 UNIQUE NAME GENERATOR
+// const generateUniqueNames = (count) => {
+//   const set = new Set();
+
+//   while (set.size < count) {
+//     const name = `${getRandom(firstNames)} ${getRandom(lastNames)}`;
+//     set.add(name);
+//   }
+
+//   return Array.from(set);
+// };
+
+// // 🔥 MONTHS
+// const months = [
+//   "January", "February", "March", "April", "May", "June",
+//   "July", "August", "September", "October", "November", "December"
+// ];
+
+// // 🔥 ROLES (WEIGHTED)
+// const roleOptions = [
+//   "Developer","Tester","Manager","Senior Developer","Junior Tester","Tech Lead"
+// ].map(makeOption);
+
+// const deptOptions = [
+//   ...Array(60).fill("IT"),
+//   ...Array(10).fill("HR"),
+//   ...Array(20).fill("Finance"),
+//   ...Array(10).fill("Operations"),
+//   ...Array(5).fill("Marketing"),
+// ].map(makeOption);
+
+// // 🔥 GENERATE UNIQUE NAMES
+// const names = generateUniqueNames(100);
+
+// // 🔥 MAIN DATA
+// const rowsData = Array.from({ length: 100 }, (_, i) => ({
+//   id: i + 1,
+
+//   // 👤 BASIC
+//   name: names[i],
+//   email: `${names[i].toLowerCase().replace(" ", ".")}@company.com`,
+//   phone: `9${Math.floor(100000000 + Math.random() * 900000000)}`,
+
+//   // 💼 JOB
+//   position: makeOption(getRandom(roleOptions)),
+//   department: makeOption(getRandom(deptOptions)),
+//   designationLevel: makeOption(getRandom(["L1", "L2", "L3", "L4"])),
+
+//   // 💰 SALARY
+//   salary: Math.floor(Math.random() * 50000) + 30000,
+//   bonus: Math.floor(Math.random() * 10000),
+//   hikePercent: Math.floor(Math.random() * 20),
+
+//   // 📈 EXPERIENCE
+//   experience: Math.floor(Math.random() * 10) + 1,
+//   previousCompany: getRandom(["TCS", "Infosys", "Wipro", "Accenture", "Capgemini"]),
+
+//   // 📅 TIME
+//   joinMonth: getRandom(months),
+//   joinYear: 2015 + Math.floor(Math.random() * 10),
+
+//   // 👥 PERSONAL
+//   gender: makeOption(getRandom(["Male", "Female"])),
+//   age: 21 + Math.floor(Math.random() * 15),
+//   maritalStatus: getRandom(["Single", "Married"]),
+
+//   // 📍 LOCATION
+//   city: getRandom(["Hyderabad", "Bangalore", "Chennai", "Pune", "Delhi"]),
+//   state: getRandom(["Telangana", "Karnataka", "Tamil Nadu", "Maharashtra", "Delhi"]),
+
+//   // 🧠 SKILLS
+//   primarySkill: getRandom(["React", "Node", "Java", "Python", "QA"]),
+//   secondarySkill: getRandom(["Redux", "SQL", "AWS", "Docker", "Jest"]),
+
+//   // 📊 PERFORMANCE
+//   rating: (Math.random() * 5).toFixed(1),
+//   projects: Math.floor(Math.random() * 10),
+//   leavesTaken: Math.floor(Math.random() * 20),
+
+//   // 🏢 STATUS
+//   employmentType: getRandom(["Full-Time", "Contract", "Intern"]),
+//   status: getRandom(["Active", "Inactive"]),
+
+//   // 🧾 EXTRA (to reach ~30 cols)
+//   employeeCode: `EMP${1000 + i}`,
+//   manager: getRandom(names),
+//   shift: getRandom(["Day", "Night"]),
+//   workMode: getRandom(["Remote", "Hybrid", "Office"]),
+//   bloodGroup: getRandom(["A+", "B+", "O+", "AB+"]),
+
+//   email: `${names[i].toLowerCase().replace(" ", ".")}@company.com`,
+// }));
+
+const getRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+const makeOption = (val) => ({
+  LABEL: val,
+  VALUE: val,
+});
+
+// 🔥 NAMES
+const firstNames = [
+  "Aarav", "Vivaan", "Aditya", "Arjun", "Reyansh", "Krishna", "Ishaan", "Shaurya",
+  "Ayaan", "Atharv", "Rohan", "Karan", "Rahul", "Siddharth", "Varun"
+];
+
+const lastNames = [
+  "Sharma", "Verma", "Reddy", "Naidu", "Patel", "Gupta", "Mehta", "Iyer",
+  "Nair", "Kapoor", "Joshi", "Chauhan", "Yadav", "Mishra", "Das"
+];
+
+// UNIQUE NAMES
+const generateUniqueNames = (count) => {
+  const set = new Set();
+  while (set.size < count) {
+    set.add(`${getRandom(firstNames)} ${getRandom(lastNames)}`);
+  }
+  return Array.from(set);
+};
+
+// MONTHS
+const months = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+// OPTIONS (FOR DROPDOWN SAFE)
+const roleOptions = [
+  "Developer", "Tester", "Manager", "Senior Developer", "Junior Tester", "Tech Lead"
+];
+
+const deptOptions = [
+  "IT", "HR", "Finance", "Marketing", "Operations"
+];
+
+const genderOptions = ["Male", "Female"];
+const levelOptions = ["L1", "L2", "L3", "L4"];
+const statusOptions = ["Active", "Inactive"];
+
+// UNIQUE NAMES
+const names = generateUniqueNames(100);
+
+// MAIN DATA
+const rowsData = Array.from({ length: 100 }, (_, i) => {
+  const name = names[i];
+
+  return {
+    id: i + 1,
+
+    // BASIC
+    name,
+    email: `${name.toLowerCase().replace(" ", ".")}@company.com`,
+    phone: `9${Math.floor(100000000 + Math.random() * 900000000)}`,
+
+    // JOB
+    position: getRandom(roleOptions),
+    department: getRandom(deptOptions),
+    designationLevel: getRandom(levelOptions),
+
+    // SALARY
+    salary: Math.floor(Math.random() * 50000) + 30000,
+    bonus: Math.floor(Math.random() * 10000),
+    hikePercent: Math.floor(Math.random() * 20),
+
+    // EXPERIENCE
+    experience: Math.floor(Math.random() * 10) + 1,
+    previousCompany: getRandom(["TCS", "Infosys", "Wipro", "Accenture", "Capgemini"]),
+
+    // TIME
+    joinMonth: getRandom(months),
+    joinYear: 2015 + Math.floor(Math.random() * 10),
+
+    // PERSONAL
+    gender: getRandom(genderOptions),
+    age: 21 + Math.floor(Math.random() * 15),
+    maritalStatus: getRandom(["Single", "Married"]),
+
+    // LOCATION
+    city: getRandom(["Hyderabad", "Bangalore", "Chennai", "Pune", "Delhi"]),
+    state: getRandom(["Telangana", "Karnataka", "Tamil Nadu", "Maharashtra", "Delhi"]),
+
+    // SKILLS
+    primarySkill: getRandom(["React", "Node", "Java", "Python", "QA"]),
+    secondarySkill: getRandom(["Redux", "SQL", "AWS", "Docker", "Jest"]),
+
+    // PERFORMANCE
+    rating: (Math.random() * 5).toFixed(1),
+    projects: Math.floor(Math.random() * 10),
+    leavesTaken: Math.floor(Math.random() * 20),
+
+    // STATUS
+    employmentType: getRandom(["Full-Time", "Contract", "Intern"]),
+    status: getRandom(statusOptions),
+
+    // EXTRA (30+ cols)
+    employeeCode: `EMP${1000 + i}`,
+    manager: getRandom(names),
+    shift: getRandom(["Day", "Night"]),
+    workMode: getRandom(["Remote", "Hybrid", "Office"]),
+    bloodGroup: getRandom(["A+", "B+", "O+", "AB+"]),
+
+    // EXTRA 5 MORE
+    education: getRandom(["B.Tech", "M.Tech", "MBA"]),
+    certification: getRandom(["AWS", "Azure", "None"]),
+    promotionLastYear: getRandom(["Yes", "No"]),
+    attendance: `${Math.floor(Math.random() * 20) + 80}%`,
+    performanceBand: getRandom(["A", "B", "C"]),
+  };
+});
 
 export default function FormDataPage() {
   const [page, setPage] = useState(0);
@@ -63,14 +319,14 @@ export default function FormDataPage() {
 
   // Screen Loading
 
-    useEffect(() => {
-      const isReady =
-        tableData.length > 0 &&
-        headColumns.length > 0 &&
-        currentPageVisibleRows.length > 0;
+  useEffect(() => {
+    const isReady =
+      tableData.length > 0 &&
+      headColumns.length > 0 &&
+      currentPageVisibleRows.length > 0;
 
-      setScreenLoading(!isReady);
-    }, [tableData, headColumns, currentPageVisibleRows]);
+    setScreenLoading(!isReady);
+  }, [tableData, headColumns, currentPageVisibleRows]);
 
   //   useEffect(() => {
   //     setTimeout(() => {
@@ -201,7 +457,7 @@ export default function FormDataPage() {
       {!screenLoading && (
         <CustomTable
           pageName="fromData"
-          reportName={"Form Data"}
+          tableName={"Form Data"}
           freeze={freezeTable}
           headColumns={headColumns}
           hideHeaderColumns={hideHeaderColumns}
@@ -221,6 +477,7 @@ export default function FormDataPage() {
           selectedRow={selectedRow}
           setSelectedRow={setSelectedRow}
           handleCopy={handleCopy}
+          Enable_CSVDownload_Indicator={true}
         />
       )}
     </>

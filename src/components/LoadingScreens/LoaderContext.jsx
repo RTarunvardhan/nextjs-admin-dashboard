@@ -7,8 +7,6 @@ const LoaderContext = createContext();
 export function LoaderProvider({ children }) {
     const [loading, setLoading] = useState(false);
 
-    console.log("loading: ", loading);
-
     return (
         <LoaderContext.Provider value={{ loading, setLoading }}>
             {children}
