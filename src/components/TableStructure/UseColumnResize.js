@@ -56,7 +56,7 @@ function calcDefault(colDef) {
   if (colDef.width && typeof colDef.width === "number")
     return Math.max(GLOBAL_MIN, colDef.width);
   const len = (colDef.label || colDef.id || "").length;
-  return Math.max(GLOBAL_MIN, (len + 7) * PX_PER_CHAR);
+  return Math.max(GLOBAL_MIN, (len + 10) * PX_PER_CHAR);
 }
 
 /** calcMax – MAX = 5 × DEFAULT. */

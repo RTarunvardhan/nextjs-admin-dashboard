@@ -318,23 +318,24 @@ export default function FormDataPage() {
   }, []);
 
   // Screen Loading
-
   useEffect(() => {
+    if (!screenLoading) return;
+
     const isReady =
       tableData.length > 0 &&
       headColumns.length > 0 &&
       currentPageVisibleRows.length > 0;
 
-    setScreenLoading(!isReady);
-  }, [tableData, headColumns, currentPageVisibleRows]);
+    if (isReady) {
+      setScreenLoading(false);
+    }
+  }, [tableData, headColumns, currentPageVisibleRows, screenLoading]);
 
   //   useEffect(() => {
   //     setTimeout(() => {
   //       setScreenLoading(false);
   //     }, 3000);
   //   }, []);
-
-  console.log("screenLoading: ", screenLoading);
 
   // 🔹 Filtering
   const filteredRows = useMemo(() => {
